@@ -60,7 +60,7 @@ Only configure the providers you need. Each OAuth provider requires a registered
 
 | Method | Route | Description |
 |--------|-------|-------------|
-| `GET` | `/auth/login` | Login page: the theme's `templates/login.tsx`, or a built-in page (providers, magic link, and the password form when enabled) |
+| `GET` | `/auth/login` | [Login page](#login-page-template): the theme's `templates/login.tsx`, or a built-in page (providers, magic link, and the password form when enabled). Redirects to [`login_path`](#your-own-login-page-login_path) if set |
 | `POST` | `/auth/login` | Password login (`404` unless `password.enabled`); see [Password login](#password-login) |
 | `GET` | `/auth/logout` | Destroy session cookie and redirect to `/` (GET, not POST) |
 | `GET` | `/auth/me` | Return current `User` as JSON, or `401` if not logged in |
@@ -107,39 +107,65 @@ Every failure looks the same, whether the account does not exist, is disabled, s
 
 The session is the site session (`dune_auth`). It is separate from the admin session: logging in here does not log anyone into `/admin`, and the other way round. Password login needs persistent user records, so it is unavailable with `user_store: session`.
 
-### A themed login page
+The form can live on the built-in page, on [your theme's login template](#login-page-template) or on [a page of your own](#your-own-login-page-login_path).
 
-Add `templates/login.tsx` to your theme and `GET /auth/login` renders it (also for the `429` case). Like `error.tsx`, it receives a synthetic page, and the details are in `page.frontmatter`:
+## Login page template
+
+Add `templates/login.tsx` to your theme and `GET /auth/login` renders it, as does a rate-limited (`429`) password form post. This applies to `mode: "dune"` and to all its login methods. Like `error.tsx`, it receives a synthetic page, and the details are in `page.frontmatter`:
 
 | Field | Meaning |
 |-------|---------|
 | `providers` | Configured OAuth providers, e.g. `["github"]`; each signs in at `/auth/<name>` |
-| `magicLink` | `true` when magic-link login is on (`POST /auth/magic/send` with JSON `{ "email" }`) |
+| `magicLink` | `true` when magic-link login is on |
 | `passwordLogin` | `true` when password login is on |
 | `error` | `"invalid"` or `"rate_limited"` after a failed attempt, else absent |
-| `next` | Where to go after signing in; already a safe path |
+| `next` | Where to go after a password login; already a safe path |
 
 ```tsx
 /** @jsxImportSource preact */
-export default function Login({ page, site, Layout }: any) {
-  const { passwordLogin, error, next } = page.frontmatter;
+export default function Login({ Layout, ...props }: any) {
+  const { providers, passwordLogin, error, next } = props.page.frontmatter;
   return (
-    <Layout site={site}>
+    <Layout {...props}>
       {error === "invalid" && <p role="alert">Wrong email or password.</p>}
+      {error === "rate_limited" && <p role="alert">Too many attempts. Try again later.</p>}
       {passwordLogin && (
         <form method="POST" action="/auth/login">
           <input type="hidden" name="next" value={next} />
-          <input name="identifier" autocomplete="username" required />
-          <input name="password" type="password" autocomplete="current-password" required />
+          <input name="identifier" aria-label="Email or username" autocomplete="username" required />
+          <input name="password" type="password" aria-label="Password" autocomplete="current-password" required />
           <button>Log in</button>
         </form>
       )}
+      {providers.map((name: string) => <a key={name} href={`/auth/${name}`}>Continue with {name}</a>)}
     </Layout>
   );
 }
 ```
 
-A theme without `login.tsx` keeps working: the built-in page is served.
+`POST /auth/magic/send` accepts only a JSON body (`{ "email": "…" }`), so a magic-link form needs a script that sends it with `fetch`; a plain HTML form post gets a `400`. `next` applies to password login only: OAuth and magic-link logins end on `/`.
+
+Don't build this page with `LoginForm` from `@dune/core/ui`: as of 0.37.1, its magic-link form posts to a route that doesn't accept it, and it has no password fields.
+
+A theme without `login.tsx` keeps working: the built-in page is served. It is also served if the template throws while rendering (logged as `auth.login_page.theme_failed`). The file must be directly in `templates/`; `templates/auth/login.tsx` is not picked up.
+
+### Your own login page (`login_path`)
+
+To use a content page (say, a combined join and login page) instead of `/auth/login`, set its path:
+
+```yaml
+# site.yaml
+auth:
+  login_path: "/join"            # default: "/auth/login"
+```
+
+- Logged-out visitors to gated pages and media are redirected to `/join?next=…`.
+- `GET /auth/login` redirects there too, keeping the query string.
+- A wrong password on a form post returns to `/join?error=invalid`, plus `next` if it isn't `/`. A rate-limited post does not redirect: it renders the theme's `login` template or the built-in page with status `429`.
+- Your page provides the forms and links. They use the same `/auth/*` routes, which stay mounted, and read `next` and `error` from the query string.
+- The page and its translations stay public under `default_roles` or an inherited gate, unless the page declares its own `roles:`.
+
+The value must be a path on your site, starting with a single `/`, without query or fragment. Config validation reports anything else, and the default is used.
 
 ## Linking an additional provider
 
@@ -163,7 +189,7 @@ Each OAuth provider follows the standard authorization code flow:
 2. GitHub redirects back to `/auth/github/callback?code=...&state=...`
 3. Dune exchanges the code for an access token, fetches the user profile
 4. Dune upserts a `User` record (creates on first login, updates on subsequent)
-5. Session cookie `dune_auth` is set; user is redirected to `?next=` or `/`
+5. Session cookie `dune_auth` is set; user is redirected to `/`
 
 ### OAuth app setup
 
@@ -177,7 +203,7 @@ Each OAuth provider follows the standard authorization code flow:
 
 The magic link flow is passwordless:
 
-1. User enters their email at `/auth/login` (or any form POSTing to `/auth/magic/send`)
+1. User enters their email at `/auth/login` (or any page that sends JSON `{ "email" }` to `/auth/magic/send`)
 2. Dune generates a token (HMAC-SHA256 signed, 15-minute TTL), sends an email with a link to `/auth/magic?token=...`
 3. User clicks the link → Dune verifies the token, upserts the user, sets the session cookie
 
@@ -289,23 +315,3 @@ GET /auth/me
 → 200 { id, email, name, avatarUrl, roles, provider, createdAt }
    401 if not logged in
 ```
-
-## Login page template
-
-To customise the login page, add `templates/auth/login.tsx` to your theme:
-
-```tsx
-import type { TemplateProps } from "@dune/core";
-import { LoginForm } from "@dune/core/ui";
-
-export default function AuthLogin({ site, Layout, ...props }: TemplateProps) {
-  return (
-    <Layout {...props} site={site} pageTitle="Log in">
-      <h1>Log in to {site.title}</h1>
-      <LoginForm providers={["github", "google", "magic"]} />
-    </Layout>
-  );
-}
-```
-
-If no `auth/login.tsx` exists in the theme, Dune renders a minimal built-in login page.
