@@ -27,7 +27,7 @@ cdn:
     apiToken: "$CF_API_TOKEN"
 ```
 
-- `provider` and `base_url` are both required. Without `base_url` nothing is purged, and no warning is logged.
+- `provider` and `base_url` are both required. Without `base_url` nothing is purged, and Dune logs `cdn.purge.disabled` at startup.
 - Each provider reads its settings from a block named after it. The keys inside are case-sensitive.
 - `cdn:` in `config/system.yaml` is ignored.
 
@@ -95,13 +95,33 @@ Starting the server does not purge, and neither does `dune cache:rebuild`.
 
 ## What gets purged
 
-Dune purges every page in the content index, not only the pages that changed. Each URL is `base_url` followed by the page's route. URLs are sent in batches of up to 30; if a batch fails, the remaining batches of that rebuild are not sent.
+Dune purges the address of every published, routable page, not only of the pages that changed. Each URL is `base_url` followed by the path:
+
+| Page | Purged paths |
+|------|--------------|
+| Any page | its route, for example `/about/` |
+| Home page | its route and `/` |
+
+On a site with more than one language, with `en` as the default and `de` as a second language:
+
+| Page | Purged paths |
+|------|--------------|
+| English (default) | `/about/`, and `/de/about/`, which shows the English page while there is no German one |
+| German | `/de/about/` |
+| Home page | also `/`, `/de` and `/de/` |
+| With `include_default_in_url: true` | also the `/en/...` form of each English path |
+
+A multilingual site therefore sends up to (pages × languages) URLs per rebuild, plus the home page addresses.
+
+Pages that were deleted, moved or unpublished since the previous rebuild are purged once more at their old address. If a purge fails, those addresses are sent again after the next rebuild. Dune keeps them in memory, so pages removed while the server is stopped are not purged.
+
+URLs are sent in batches of up to 30; if a batch fails, the remaining batches of that rebuild are not sent.
 
 Not covered, so rely on your CDN's TTL or purge these separately:
 
-- pages that were deleted or moved, at their old URL
-- the home page at `/` (it is purged at its own route)
-- language-prefixed URLs such as `/de/about`
+- aliases defined under `routes:` in `config/site.yaml`
+- `/en/...` addresses when `include_default_in_url` is `false`
+- URLs with query strings
 - media, theme assets, feeds and the sitemap
 
 ## Logs
@@ -110,6 +130,7 @@ Not covered, so rely on your CDN's TTL or purge these separately:
 |---------|-------|---------|
 | `cdn.provider.misconfigured` | warn | A required provider setting is missing; no purges are sent |
 | `cdn.provider.unknown` | warn | `provider` is not one of the four above |
+| `cdn.purge.disabled` | warn | `base_url` is missing; no purges are sent |
 | `cdn.purge.failed` | warn | A purge request failed; `reason` carries the provider's response. The rebuild itself still succeeds |
 | `cdn.purge.completed` | debug | Purge finished (logged only with `debug: true` and log level `debug` in `system.yaml`) |
 
