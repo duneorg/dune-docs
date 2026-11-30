@@ -376,7 +376,7 @@ Returns the ordered navigation tree of all visible pages.
 GET /content-media/{source-path}/{filename}
 ```
 
-Serves co-located media files. These URLs are generated automatically when resolving image references in Markdown. Responses include a one-hour `Cache-Control` header.
+Serves co-located media files. These URLs are generated automatically when resolving image references in Markdown. Public files include a one-hour `Cache-Control` header; restricted ones are `private, no-store`. Which files are served, and to whom, is described in [Media & Images](/docs/content/media#who-can-fetch-a-file).
 
 ### On-the-fly image processing
 

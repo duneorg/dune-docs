@@ -170,6 +170,8 @@ dune serve --root /install
 Single process, single port. All sites are bootstrapped at startup; the
 request router runs in memory with no overhead.
 
+Each site runs its own [background jobs](/docs/for-developers/jobs) and [scheduled actions](/docs/content/workflow#scheduling).
+
 ---
 
 ## Example: Hostname Routing

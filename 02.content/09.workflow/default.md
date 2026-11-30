@@ -221,6 +221,15 @@ Dates are ISO 8601. A value without a time zone, including a bare `2026-12-01`, 
 
 The admin panel can also schedule a publish or unpublish for a page. Those are stored separately as scheduled actions, applied by the scheduler in a running `dune serve`, and don't execute during one-shot commands like `dune build`.
 
+## Viewing drafts on the site
+
+A signed-in editor opens an unpublished page at its normal address, with the editing bar. Admins and editors see every draft, authors only the pages they created. Visitors get `404`.
+
+- A page's own `collection:` includes the drafts the editor may see, marked `published: false` so a theme can style them. A template that caches page lists in module scope should allow for that.
+- An unpublished translation is shown to an editor who may see it, instead of the default-language page visitors get.
+- Draft responses are `private, no-store` and `noindex`, and only `GET` and `HEAD` reach a draft.
+- Sitemap, feeds, search, navigation, taxonomy, APIs, the page cache and static builds don't include drafts.
+
 ## Draft preview
 
 Before publishing, editors can preview how a draft will look on the live site — with the active theme, layout, and styles applied — without making the page public.

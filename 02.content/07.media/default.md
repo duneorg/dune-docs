@@ -39,6 +39,14 @@ Reference them with plain relative paths in your Markdown:
 
 Dune resolves these to the correct served URLs. The files stay right next to the content that uses them — easy to find, easy to manage, easy to version control.
 
+## Who can fetch a file
+
+A co-located file follows the pages that own it: those in its folder, or else in the nearest parent folder that has pages. The same rules apply to the page address, `/content-media/` and static builds.
+
+- **Unpublished pages:** their files answer `404` to visitors. This includes a `published: false` folder used to hold shared files, and the files of a modular section whose parent is unpublished. In a folder shared by several pages, one live page keeps the files public. A signed-in editor who may view the draft gets them; authors only for pages they created.
+- **Gated pages:** a visitor needs access to every owning page, as on [gated content](/docs/authentication/content-gating). A file that no page owns follows `site.auth.default_roles`.
+- **Never served:** page sources, metadata sidecars, dot files, anything in a `_drafts` folder, and symlinks that lead outside the content directory.
+
 ## Media metadata
 
 Attach metadata to any media file with a YAML sidecar:

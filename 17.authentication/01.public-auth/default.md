@@ -76,7 +76,7 @@ Only configure the providers you need. Each OAuth provider requires a registered
 | `GET` | `/auth/discord/link` | Start Discord OAuth to link it to the *current session's* account |
 | `GET` | `/auth/discord/callback` | Discord OAuth callback |
 | `POST` | `/auth/discord/unlink` | Remove a previously-linked Discord identity |
-| `POST` | `/auth/magic/send` | Send a magic link to `email` (form param) |
+| `POST` | `/auth/magic/send` | Send a magic link to `email` (JSON or form post) |
 | `GET` | `/auth/magic` | Verify magic link token and create session |
 
 Routes for unconfigured providers return `404`. The session cookie is `dune_auth` (HttpOnly, SameSite=Lax, Secure outside `DUNE_ENV=dev`).
@@ -119,7 +119,7 @@ Add `templates/login.tsx` to your theme and `GET /auth/login` renders it, as doe
 | `magicLink` | `true` when magic-link login is on |
 | `passwordLogin` | `true` when password login is on |
 | `error` | `"invalid"` or `"rate_limited"` after a failed attempt, else absent |
-| `next` | Where to go after a password login; already a safe path |
+| `next` | Where to go after a password or magic-link login; already a safe path |
 
 ```tsx
 /** @jsxImportSource preact */
@@ -143,9 +143,17 @@ export default function Login({ Layout, ...props }: any) {
 }
 ```
 
-`POST /auth/magic/send` accepts only a JSON body (`{ "email": "…" }`), so a magic-link form needs a script that sends it with `fetch`; a plain HTML form post gets a `400`. `next` applies to password login only: OAuth and magic-link logins end on `/`.
+`POST /auth/magic/send` takes `email` and an optional `next`, as JSON or as a same-origin form post (answered with a page). A magic-link form is therefore plain HTML:
 
-Don't build this page with `LoginForm` from `@dune/core/ui`: as of 0.37.1, its magic-link form posts to a route that doesn't accept it, and it has no password fields.
+```tsx
+<form method="POST" action="/auth/magic/send">
+  <input type="hidden" name="next" value={next} />
+  <input name="email" type="email" aria-label="Email" required />
+  <button>Send magic link</button>
+</form>
+```
+
+`next` applies to password and magic-link logins; OAuth logins end on `/`. `LoginForm` from `@dune/core/ui` covers OAuth and magic links, but has no password fields.
 
 A theme without `login.tsx` keeps working: the built-in page is served. It is also served if the template throws while rendering (logged as `auth.login_page.theme_failed`). The file must be directly in `templates/`; `templates/auth/login.tsx` is not picked up.
 

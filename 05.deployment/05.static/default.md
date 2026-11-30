@@ -42,7 +42,7 @@ That's it. The `dist/` directory contains everything the static host needs to se
 | `static/` | Site-level static assets |
 | `themes/{name}/static/` | Active theme's static assets |
 | `plugins/{name}/` | Plugin assets |
-| `content-media/` | All co-located media files (images, PDFs, downloads, etc.) |
+| `{route}/{file}` | Co-located [media files](/docs/content/media#supported-file-types), next to their page. Role-gated files, and those of unpublished pages (unless `--include-drafts`), are left out |
 
 ## Options
 
@@ -105,7 +105,7 @@ dune build --static --no-incremental
 
 ## Image handling
 
-Image processing (the `?w=800&q=80` query-string resizing) runs on-demand in server mode but is **skipped in static builds**. Source images are copied as-is to `dist/content-media/`.
+Image processing (the `?w=800&q=80` query-string resizing) runs on-demand in server mode but is **skipped in static builds**. Source images are copied as-is.
 
 Most static hosts serve the raw file and silently discard query-string parameters, so themes that use image processing URLs (`/content-media/hero.jpg?w=1200`) continue to work — they simply get the full-resolution source image instead of a resized one. This is acceptable for the vast majority of static deployments.
 

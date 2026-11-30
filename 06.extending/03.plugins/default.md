@@ -1000,9 +1000,24 @@ export default function createAutosavePlugin(): DunePlugin {
 | `contentApi` | Query API: `pages()`, `page()`, `search()`, `taxonomy()` |
 | `history`, `flexEngine`, `imageCache`, `metrics`, `submissions`, `sections` | The matching core subsystems |
 | `authz` | The authorisation system, when enabled |
+| `resolveEditor(req)` | Who is editing a request (see [Identifying the editor](#identifying-the-editor)) |
 | `jobs` | The job scheduler of the serving process. It appears after `mount()`: read it lazily |
 
 Everything is read-only. Wiring that is core's business (the format registry, the image handler, the signing key, the capability registry) is not reachable from a plugin.
+
+### Identifying the editor
+
+A plugin route that changes content asks core who is calling:
+
+```typescript
+const result = await runtime.resolveEditor(ctx.req);
+if (!result.ok) return new Response(null, { status: result.status });
+if (!await result.can("pages.create")) return new Response(null, { status: 403 });
+```
+
+It answers for a site-login user or the `editor.session` user who holds `pages.update`, with `401` when nobody is signed in and `403` for anyone else, or for a mutating request that is not same-origin. It works while the site is served, not during `mount()`. `GET` requests are not origin-checked, and a WebSocket upgrade is a `GET`: compare the `Origin` header with your own host there.
+
+Needs `@dune/core` 0.37.2, so set [`requiresCore`](#declaring-the-core-you-need).
 
 ### Routes and the request context
 

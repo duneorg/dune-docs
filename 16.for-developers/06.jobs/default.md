@@ -110,7 +110,11 @@ Common examples:
 | `*/15 * * * *` | Every 15 minutes |
 | `0 3 1 * *` | First of each month at 03:00 |
 
-On Deno Deploy, Dune uses `Deno.cron()` for native scheduling. On all other environments, a 1-minute tick interval is used.
+Fields take `*`, numbers, ranges (`1-5`), steps (`*/15`, `1-10/3`) and comma lists of these, plus month and weekday names (`JAN`, `MON-FRI`). `*/n` counts from the field's first value, so `*/2` in day-of-month means the 1st, 3rd, 5th. A weekday range may end on Sunday (`5-7`, `MON-SUN`). When both day-of-month and weekday are restricted, **both** must match.
+
+Where `Deno.cron()` exists (Deno Deploy, or `--unstable-cron`), Dune uses it, and schedules are evaluated in **UTC**. It also limits how many jobs one process can register; the ones refused are logged as `jobs.cron_error`. Otherwise a 1-minute tick runs, in the server's local time.
+
+Jobs run under `dune serve`, not `dune dev`. In a [multi-site](/docs/multi-site) install each site runs its own jobs.
 
 ## Job state
 
