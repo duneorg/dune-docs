@@ -12,126 +12,114 @@ metadata:
 
 # CDN Cache Invalidation
 
-When Dune rebuilds your content — whether triggered by a content edit, an incoming webhook, or `dune cache:rebuild` — it can automatically send cache purge requests to your CDN. This keeps edge-cached pages in sync with the rebuilt content without requiring manual intervention or deploy hooks.
-
-## How it works
-
-After each successful rebuild, Dune collects the URLs of all changed pages and sends them to the configured CDN provider in batches. Unchanged pages are not purged. If the rebuild produces no changed pages, no purge request is sent.
-
-Purge requests are fire-and-forget: they don't block the rebuild response and failures are logged as warnings, not errors.
+After Dune rebuilds its content index, it can send purge requests to your CDN so that edge-cached pages are fetched again.
 
 ## Configuration
 
-Add a `cdn:` block to `config/system.yaml`:
+Add a `cdn:` block to `config/site.yaml`:
 
 ```yaml
 cdn:
   provider: cloudflare
-  zone_id: "$CF_ZONE_ID"
-  api_token: "$CF_API_TOKEN"
+  base_url: "https://example.com"   # required: the public URL of the site on the CDN
+  cloudflare:
+    zoneId: "$CF_ZONE_ID"
+    apiToken: "$CF_API_TOKEN"
 ```
 
-`"$ENV_VAR"` values are expanded from the process environment at startup — keep secrets out of committed config files.
+- `provider` and `base_url` are both required. Without `base_url` nothing is purged, and no warning is logged.
+- Each provider reads its settings from a block named after it. The keys inside are case-sensitive.
+- `cdn:` in `config/system.yaml` is ignored.
 
-### Supported providers
+Provider IDs, keys and tokens can be `"$ENV_VAR"` references, read from the process environment at startup, so that secrets stay out of committed config files. The whole value must be the reference (`${VAR}` is not recognised). `base_url` and `purge_url` are not expanded. An unset or empty variable counts as a missing value: if the value is required, Dune logs `cdn.provider.misconfigured` and sends no purges.
 
-#### Cloudflare
+## Providers
+
+### Cloudflare
 
 ```yaml
 cdn:
   provider: cloudflare
-  zone_id: "$CF_ZONE_ID"       # Settings → General → Zone ID in the Cloudflare dashboard
-  api_token: "$CF_API_TOKEN"   # API token with Cache Purge permission
+  base_url: "https://example.com"
+  cloudflare:
+    zoneId: "$CF_ZONE_ID"       # required: shown on the zone's overview page in the Cloudflare dashboard
+    apiToken: "$CF_API_TOKEN"   # required: API token with Cache Purge permission
 ```
 
-Calls the [Cloudflare Cache Purge API](https://developers.cloudflare.com/api/operations/zone-purge) (`POST /zones/{zone_id}/purge_cache`). Up to 30 URLs per request (Cloudflare's limit); Dune batches automatically.
+Calls the [Cloudflare Cache Purge API](https://developers.cloudflare.com/api/operations/zone-purge) (`POST /zones/{zoneId}/purge_cache`) with up to 30 URLs per request.
 
-#### Fastly
+### Fastly
 
 ```yaml
 cdn:
   provider: fastly
-  service_id: "$FASTLY_SERVICE_ID"
-  api_key: "$FASTLY_API_KEY"
+  base_url: "https://example.com"
+  fastly:
+    serviceId: "$FASTLY_SERVICE_ID"   # required
+    apiKey: "$FASTLY_API_KEY"         # required
 ```
 
-Calls `POST /service/{service_id}/purge` for each changed URL via the Fastly Purge API.
+Sends a `PURGE` request to each page URL, with the key in the `Fastly-Key` header. `serviceId` must be set, although per-URL purging does not send it.
 
-#### BunnyCDN
+### BunnyCDN
 
 ```yaml
 cdn:
   provider: bunny
-  pull_zone_id: "$BUNNY_PULL_ZONE_ID"
-  api_key: "$BUNNY_API_KEY"
+  base_url: "https://example.com"
+  bunny:
+    apiKey: "$BUNNY_API_KEY"               # required
+    pullZoneId: "$BUNNY_PULL_ZONE_ID"      # optional, not used by per-URL purging
 ```
 
-Calls the BunnyCDN Pull Zone URL purge endpoint for each changed URL.
+Calls `POST https://api.bunny.net/purge?url=...` for each page URL.
 
-#### Custom webhook
+### Custom endpoint
 
 ```yaml
 cdn:
   provider: custom
-  url: "https://cdn.example.com/purge"   # POST endpoint
-  token: "$CDN_PURGE_TOKEN"              # Sent as Authorization: Bearer {token}
+  base_url: "https://example.com"
+  custom:
+    purge_url: "https://cdn.example.com/purge"   # required
+    api_token: "$CDN_PURGE_TOKEN"                # optional
 ```
 
-Dune sends `POST {url}` with body `{ "urls": ["https://example.com/blog/post-1", ...] }` and header `Authorization: Bearer {token}`. The endpoint should return 2xx on success.
+Dune sends `POST {purge_url}` with the body `{ "urls": ["https://example.com/blog/post-1", ...] }`. When `api_token` has a value it is sent as `Authorization: Bearer {api_token}`; if its variable is unset, the request goes out without that header. The endpoint should answer 2xx. Redirects are not followed, and URLs that resolve to private or loopback addresses are refused.
 
-The custom provider validates that `url` is an HTTPS URL to prevent SSRF.
+## When purges happen
 
-### Batch tuning
+A purge follows every successful content rebuild in a running server, for example one triggered by the [incoming webhook](../../webhooks), a scheduled publish or unpublish date, or a plugin that rebuilds after writing content.
 
-```yaml
-cdn:
-  provider: cloudflare
-  zone_id: "$CF_ZONE_ID"
-  api_token: "$CF_API_TOKEN"
-  batch_size: 30        # Max URLs per request (default: 30)
-  batch_delay_ms: 100   # Wait before flushing a partial batch (default: 100)
-```
+Starting the server does not purge, and neither does `dune cache:rebuild`.
 
-`batch_size` caps the number of URLs in a single purge request. `batch_delay_ms` controls how long to wait after the last URL is added before flushing — useful to coalesce rapid successive changes into fewer requests.
+## What gets purged
 
-### Disabling temporarily
+Dune purges every page in the content index, not only the pages that changed. Each URL is `base_url` followed by the page's route. URLs are sent in batches of up to 30; if a batch fails, the remaining batches of that rebuild are not sent.
 
-```yaml
-cdn:
-  provider: cloudflare
-  zone_id: "$CF_ZONE_ID"
-  api_token: "$CF_API_TOKEN"
-  enabled: false   # Disable without removing the config
-```
+Not covered, so rely on your CDN's TTL or purge these separately:
+
+- pages that were deleted or moved, at their old URL
+- the home page at `/` (it is purged at its own route)
+- language-prefixed URLs such as `/de/about`
+- media, theme assets, feeds and the sitemap
 
 ## Logs
 
-Successful invalidations are logged at `info` level:
-
-```
-[cdn] purged 14 URLs via cloudflare (2 batches)
-```
-
-Failures are logged at `warn` level and include the provider response:
-
-```
-[cdn] purge failed: cloudflare returned 403 — check api_token permissions
-```
-
-Enable `DUNE_LOG_LEVEL=debug` to see each URL being purged.
+| Message | Level | Meaning |
+|---------|-------|---------|
+| `cdn.provider.misconfigured` | warn | A required provider setting is missing; no purges are sent |
+| `cdn.provider.unknown` | warn | `provider` is not one of the four above |
+| `cdn.purge.failed` | warn | A purge request failed; `reason` carries the provider's response. The rebuild itself still succeeds |
+| `cdn.purge.completed` | debug | Purge finished (logged only with `debug: true` and log level `debug` in `system.yaml`) |
 
 ## Verifying purges
 
-You can trigger a manual rebuild and watch the logs:
-
-```bash
-DUNE_LOG_LEVEL=debug dune cache:rebuild
-```
-
-Or hit the incoming webhook endpoint to trigger a rebuild programmatically:
+With the server running, trigger a rebuild through the [incoming webhook](../../webhooks) and watch the server log:
 
 ```bash
 curl -X POST https://your-site.com/api/webhook/incoming \
   -H "Authorization: Bearer $DEPLOY_WEBHOOK_TOKEN" \
-  -d '{"action":"rebuild"}'
+  -H "Content-Type: application/json" \
+  -d '{"actions":["rebuild"]}'
 ```

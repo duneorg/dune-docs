@@ -120,6 +120,25 @@ payments:
       price_id: "price_xxx"     # string — Stripe Price ID
       role: "member"            # string — Role assigned to user on successful payment
       mode: "subscription"      # "subscription" | "payment" (default: "subscription")
+
+# ── CDN cache invalidation ───────────────────────────────────────────────────
+# See Deployment → CDN Cache Invalidation. IDs and keys accept "$ENV_VAR".
+cdn:
+  provider: "cloudflare"         # "cloudflare" | "fastly" | "bunny" | "custom"
+  base_url: "https://example.com"  # string — required; public URL used to build purge URLs
+  # Only the block named after the provider is read.
+  cloudflare:
+    zoneId: "$CF_ZONE_ID"
+    apiToken: "$CF_API_TOKEN"
+  fastly:
+    serviceId: "$FASTLY_SERVICE_ID"
+    apiKey: "$FASTLY_API_KEY"
+  bunny:
+    apiKey: "$BUNNY_API_KEY"
+    pullZoneId: "$BUNNY_PULL_ZONE_ID"  # optional
+  custom:
+    purge_url: "https://cdn.example.com/purge"  # POST { urls: string[] }; not expanded
+    api_token: "$CDN_PURGE_TOKEN"               # optional, sent as a Bearer token
 ```
 
 ```yaml
@@ -195,28 +214,6 @@ logging:
                                  # Override with DUNE_LOG_FORMAT env var
   level: "info"                  # "debug" | "info" | "warn" | "error" — Minimum level (default: "info")
                                  # Override with DUNE_LOG_LEVEL env var
-
-cdn:
-  provider: "cloudflare"         # "cloudflare" | "fastly" | "bunny" | "custom"
-  enabled: true                  # boolean — Enable invalidation on rebuild (default: true)
-  batch_size: 30                 # number — Max URLs per invalidation request (default: 30)
-  batch_delay_ms: 100            # number — ms to wait before flushing a partial batch (default: 100)
-
-  # Cloudflare — set zone_id and api_token
-  zone_id: "$CF_ZONE_ID"
-  api_token: "$CF_API_TOKEN"
-
-  # Fastly — set service_id and api_key
-  service_id: "$FASTLY_SERVICE_ID"
-  api_key: "$FASTLY_API_KEY"
-
-  # BunnyCDN — set pull_zone_id and api_key
-  pull_zone_id: "$BUNNY_PULL_ZONE_ID"
-  api_key: "$BUNNY_API_KEY"
-
-  # Custom webhook — POST { urls: string[] } to url with Bearer token
-  url: "https://cdn.example.com/purge"
-  token: "$CDN_PURGE_TOKEN"
 
 tracing:
   enabled: false                 # boolean — Enable distributed tracing (default: false)
