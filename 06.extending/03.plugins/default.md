@@ -140,7 +140,7 @@ export default function createAnalytics(config: AnalyticsConfig = {}): DunePlugi
 | `configSchema` | — | Blueprint-style field definitions for admin-driven config UI |
 | `setup` | — | One-time initialization function called when the plugin is registered |
 | `dependencies` | — | Names of other plugins this plugin requires (soft warning at startup) |
-| `requiresCore` | — | The oldest `@dune/core` this plugin runs on; always `MIN_CORE_VERSION` from `@dune/plugin-api` (see [Declaring the core you need](#declaring-the-core-you-need)) |
+| `requiresCore` | — | The oldest `@dune/core` this plugin runs on; `MIN_CORE_VERSION` from an exactly pinned `@dune/plugin-api` (see [Declaring the core you need](#declaring-the-core-you-need)) |
 | `publicRoutes` | — | Fresh routes registered on the public site (see below) |
 | `capabilities` (via `setup(api)`) | — | What this plugin provides to core and other plugins: admin pages, guarded admin routes, inline editing, bar buttons, ... (see [Plugin capabilities](#plugin-capabilities)) |
 
@@ -458,7 +458,15 @@ setup: ({ hooks }) => {
 
 ## Declaring the core you need
 
-A plugin built against a newer version of the plugin contract can use something an older core does not provide. Set `requiresCore` so core says so at startup instead of letting the plugin fail later on something that is missing:
+A plugin can use something an older core does not provide. Set `requiresCore` so core says so at startup instead of letting the plugin fail later on something that is missing. This takes two things.
+
+Pin `@dune/plugin-api` to an exact version in your plugin's `deno.json`:
+
+```json
+{ "imports": { "@dune/plugin-api": "jsr:@dune/plugin-api@2.0.0" } }
+```
+
+And pass its constant to core:
 
 ```typescript
 import { type DunePlugin, MIN_CORE_VERSION } from "@dune/plugin-api";
@@ -471,7 +479,11 @@ export default {
 } satisfies DunePlugin;
 ```
 
-Always use `MIN_CORE_VERSION`, imported from `@dune/plugin-api`. It is the oldest `@dune/core` that implements the version of the contract your plugin was built against, so the number belongs to that contract version, not to your plugin. `@dune/plugin-api` raises it in a release that adds something core must provide, and leaves it alone for types, helpers and optional fields, so rebuilding against a newer plugin-api is all it takes to keep it right.
+`MIN_CORE_VERSION` is the oldest `@dune/core` that implements everything in that version of the package. To use something newer, raise the pin; the number follows.
+
+Do not use a `^` or `~` range. A range is resolved when a site installs your plugin, so the constant would come from whichever version gets installed, and core could skip your plugin for something it never uses.
+
+This applies to plugin-api 2.0.0 and later. Plugins published against 1.x with a `^` range keep working: they get 1.x, where the value stays `"0.37.0"`.
 
 On an older core, the plugin loader skips the plugin and logs an error, then carries on loading the rest:
 

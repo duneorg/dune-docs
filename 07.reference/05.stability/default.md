@@ -95,16 +95,9 @@ export default plugin;
 
 ### Plugin API version
 
-The plugin contract is the `@dune/plugin-api` package. Check its `PLUGIN_API_VERSION` (its major.minor, for example `"1.2"`) at runtime if your plugin uses something added in a specific minor:
+The plugin contract is the `@dune/plugin-api` package. Pin it to an exact version, and if your plugin uses something an older core does not provide, say so with `requiresCore` (see [Declaring the core you need](/docs/extending/plugins#declaring-the-core-you-need)).
 
-```ts
-import { PLUGIN_API_VERSION } from "@dune/plugin-api";
-
-const [major, minor] = PLUGIN_API_VERSION.split(".").map(Number);
-if (major !== 1 || minor < 2) {
-  console.warn(`[my-plugin] needs plugin API 1.2 or later, got ${PLUGIN_API_VERSION}`);
-}
-```
+`PLUGIN_API_VERSION` is the major.minor of the installed package. It does not tell you what the running core implements.
 
 ### Plugins do not import `@dune/core`
 
