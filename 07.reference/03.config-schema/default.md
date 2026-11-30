@@ -142,7 +142,7 @@ forms:
 ```yaml
 content:
   dir: "content"                 # string — Content directory path
-  extra_media_types: {}          # map — more file types served next to content, extension: MIME type
+  extra_media_types: []          # string[] — more extensions served next to content, as downloads
                                  #   (see Media & Images → Adding file types)
 
 images:

@@ -136,18 +136,20 @@ Anyone who can see the page can fetch these files, linked or not. Keep private n
 
 ### Adding file types
 
-List further types in `config/system.yaml`, each with the MIME type to serve it as:
+List further extensions in `config/system.yaml`:
 
 ```yaml
 content:
-  extra_media_types:
-    dwg: "image/vnd.dwg"
-    gpx: "application/gpx+xml"
+  extra_media_types: ["dwg", "gpx"]
 ```
 
-Page sources (`.md`, `.mdx`, `.tsx`), YAML and program code cannot be added, and an entry cannot change a built-in type. Dune logs `config.media_type_rejected` for an entry it refuses. HTML, SVG and other XML types are served sandboxed.
+Adding a type publishes **every** file of that type under the content folder, so check what is there first.
 
-The admin panel's media upload accepts built-in types only. Add a file of a configured type to the content folder directly.
+Added types are served as `application/octet-stream`: a browser downloads them. In a static build, your web host chooses the content type.
+
+These cannot be added: page sources (`.md`, `.mdx`, `.tsx`), YAML, scripts and program code, HTML and XML variants, configuration, key and database files (`.env`, `.toml`, `.pem`, `.key`, `.db`, `.sqlite`), and temporary or backup files. A file of an added type is also not served if its name starts with a dot or has such an extension inside it, as in `default.md.old`. Dune logs `config.media_type_rejected` for an entry it refuses.
+
+The admin panel's media upload accepts built-in types only. Add a file of an added type to the content folder directly.
 
 ## In TSX content pages
 
