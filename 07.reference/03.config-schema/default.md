@@ -142,6 +142,8 @@ forms:
 ```yaml
 content:
   dir: "content"                 # string — Content directory path
+  extra_media_types: []          # string[] — more extensions served next to content, as downloads
+                                 #   (see Media & Images → Adding file types)
 
 images:
   default_quality: 80            # number — 1-100
