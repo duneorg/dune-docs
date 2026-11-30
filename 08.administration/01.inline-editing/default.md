@@ -41,7 +41,7 @@ Without the plugin, nobody sees the bar or any edit controls on the public site.
 
 Sign in as someone who may edit pages. From that point forward, every page you browse on your site gets an **editing bar** injected at the top — a thin fixed strip showing the page title and the editing controls.
 
-Who counts as an editor: anyone holding the `admin`, `editor` or `author` role (the `pages.update` permission), signed in either through the admin panel or through the site's own login (`auth:` in `site.yaml`). **The admin panel is not required.** A site with a login and `@dune/plugin-inline-edit` and no admin plugin lets its editors edit in place, and their role decides what they may touch: authors can save only pages they created, and `.tsx` pages need a role listed in `content.allow_tsx_format` (admin only by default).
+Who counts as an editor: anyone holding the `admin`, `editor` or `author` role (the `pages.update` permission), signed in either through the admin panel or through the site's own login (`auth:` in `site.yaml`). **The admin panel is not required.** A site with a login and `@dune/plugin-inline-edit` and no admin plugin lets its editors edit in place, and their role decides what they may touch: authors can save only pages they created, and `.tsx` pages, `.mdx` pages and pages with `trusted_html` need a role listed in `content.allow_tsx_format`, `allow_mdx_format` or `allow_trusted_html` (each admin only by default).
 
 No template changes needed. The bar is injected server-side into the response whenever a valid editor session is detected. It appears on the default-language pages and on all language-prefixed variants (`/de/`, `/fr/`, etc.) alike.
 

@@ -97,7 +97,7 @@ The resizing is reactive: if the iframe content changes size (e.g. due to a wind
 
 ### Requirement: trusted_html
 
-Iframes require `trusted_html` to be enabled, since the HTML sanitiser strips `<iframe>` tags by default. Set it at the page or site level:
+Iframes require `trusted_html` to be enabled (editable by admins by default), since the HTML sanitiser strips `<iframe>` tags by default. Set it at the page or site level:
 
 ```yaml
 # In post frontmatter (page level)

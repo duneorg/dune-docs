@@ -540,7 +540,7 @@ POST /admin/api/dev/apply
 Content-Type: application/json
 ```
 
-Applies a batch of content and config mutations in a single request, with per-change validation and results. Only available in dev mode (`DUNE_ENV=dev` or `system.debug: true` in `system.yaml`). Requires `pages.update` permission.
+Applies a batch of content and config mutations in a single request, with per-change validation and results. Only available in dev mode (`DUNE_ENV=dev` or `system.debug: true` in `system.yaml`). Requires the `config.update` permission (admins).
 
 Supported operations:
 

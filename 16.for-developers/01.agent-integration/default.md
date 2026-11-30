@@ -68,7 +68,7 @@ dune mcp:serve
 
 ## Change API
 
-The `POST /admin/api/dev/apply` endpoint lets an agent apply batched content and config mutations in a single validated request — without writing files directly. It supports `dry_run: true` for previewing changes before committing them. Available in dev mode only.
+The `POST /admin/api/dev/apply` endpoint lets an agent apply batched content and config mutations in a single validated request — without writing files directly. It supports `dry_run: true` for previewing changes before committing them. Available in dev mode only, to admins.
 
 See [REST API — Apply batched mutations](/docs/reference/api#apply-batched-mutations-dev-mode-only) for the full request and response shape.
 

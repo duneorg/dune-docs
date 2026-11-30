@@ -20,6 +20,9 @@ metadata:
 # Content settings
 content:
   dir: "content"                  # content directory (relative to site root)
+  allow_tsx_format: ["admin"]     # roles that may edit .tsx pages (server code)
+  allow_mdx_format: ["admin"]     # roles that may edit .mdx pages (server code)
+  allow_trusted_html: ["admin"]   # roles that may edit pages served unsanitized
 
 # Rendered-page cache (server mode)
 page_cache:

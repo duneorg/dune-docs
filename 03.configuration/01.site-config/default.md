@@ -118,7 +118,7 @@ By default, Dune sanitises raw HTML embedded in Markdown content to prevent stor
 trusted_html: true
 ```
 
-Individual pages can also opt out via `trusted_html: true` in their frontmatter without changing this global setting.
+Individual pages can also opt out via `trusted_html: true` in their frontmatter without changing this global setting. Unsanitized HTML runs in your visitors' browsers, so creating or editing such a page needs a role in `content.allow_trusted_html` (`system.yaml`, default: admin).
 
 If the sanitiser is only stripping markup emitted by a theme's MDX components, prefer the theme's `sanitize` export over disabling sanitisation — see [MDX Content](../../content/mdx-content).
 

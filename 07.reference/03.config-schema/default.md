@@ -163,6 +163,9 @@ content:
   dir: "content"                 # string — Content directory path
   extra_media_types: []          # string[] — more extensions served next to content, as downloads
                                  #   (see Media & Images → Adding file types)
+  allow_tsx_format: ["admin"]    # string[] — roles that may create or edit .tsx pages
+  allow_mdx_format: ["admin"]    # string[] — roles that may create or edit .mdx pages
+  allow_trusted_html: ["admin"]  # string[] — roles that may create or edit pages with trusted_html
 
 images:
   default_quality: 80            # number — 1-100

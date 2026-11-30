@@ -189,7 +189,7 @@ export const sanitize = {
 
 The allowances are additive and bounded: they widen the allowlist but cannot reopen the sanitiser's hard rules. Event handler attributes (`on*`), `is`, and `xmlns` are always stripped regardless of what a theme declares; `style` is only allowed on a tag where it is listed literally — wildcards never match it. `<script>` and unsafe URL schemes stay blocked.
 
-Because the allowances come from the theme author (who also writes the components), authors of `.mdx` content still can't inject scripts or event handlers — the trust boundary stays with the theme, not the content.
+The allowances come from the theme author, who also writes the components. They limit the HTML output only: MDX itself is code that runs on the server (see [Who can edit MDX](#who-can-edit-mdx)).
 
 For programmatic setups, pass the same shape to `MdxHandler` directly:
 
@@ -204,3 +204,14 @@ The type is exported as `MdxSanitizeExtension` from `@dune/core`.
 Choose MDX when you need the simplicity of Markdown for most of your content but want to embed interactive elements or custom components in specific sections.
 
 For pure prose, use `.md`. For fully programmatic pages, use `.tsx`. For the middle ground, use `.mdx`.
+
+## Who can edit MDX
+
+Expressions, imports and exports in an `.mdx` file run on the server while the page renders, with the permissions of the Dune process. The sanitiser doesn't change that: it only filters the resulting HTML. Treat MDX like [TSX content](/docs/content/tsx-pages).
+
+Creating or editing `.mdx` pages therefore needs the admin role by default. To allow other roles, list them in `config/system.yaml`, and only roles you trust with server access:
+
+```yaml
+content:
+  allow_mdx_format: ["admin"]
+```
