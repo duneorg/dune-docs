@@ -16,7 +16,7 @@ In Dune, media files live next to the content that uses them. No media library, 
 
 ## Co-located media
 
-Place images, PDFs, or any files directly alongside your content:
+Place images, PDFs and other [media files](#supported-file-types) directly alongside your content:
 
 ```
 content/02.blog/01.hello-world/
@@ -118,15 +118,36 @@ The chart shows...
 
 ## Supported file types
 
-Dune serves any file placed in a content folder. Common types:
+Dune serves a co-located file at the page's address when its extension is one of these:
 
 **Images:** `.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.avif`, `.svg`
 
-**Video:** `.mp4`, `.webm`, `.ogg`
+**Video and subtitles:** `.mp4`, `.webm`, `.mov`, `.vtt`, `.srt`
 
-**Audio:** `.mp3`, `.wav`
+**Audio:** `.mp3`, `.wav`, `.ogg`, `.m4a`, `.flac`
 
-**Documents:** `.pdf`, `.zip`, `.csv`, `.html`
+**Documents:** `.pdf`, `.doc`, `.docx`, `.xls`, `.xlsx`, `.ppt`, `.pptx`, `.odt`, `.ods`, `.odp`, `.rtf`, `.txt`, `.epub`
+
+**Calendars and contacts:** `.ics`, `.vcf`
+
+**Other:** `.zip`, `.csv`, `.json`, `.html`
+
+Anyone who can see the page can fetch these files, linked or not. Keep private notes out of content folders.
+
+### Adding file types
+
+List further types in `config/system.yaml`, each with the MIME type to serve it as:
+
+```yaml
+content:
+  extra_media_types:
+    dwg: "image/vnd.dwg"
+    gpx: "application/gpx+xml"
+```
+
+Page sources (`.md`, `.mdx`, `.tsx`), YAML and program code cannot be added, and an entry cannot change a built-in type. Dune logs `config.media_type_rejected` for an entry it refuses. HTML, SVG and other XML types are served sandboxed.
+
+The admin panel's media upload accepts built-in types only. Add a file of a configured type to the content folder directly.
 
 ## In TSX content pages
 
