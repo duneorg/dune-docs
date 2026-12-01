@@ -175,7 +175,7 @@ The workflow:
 5. git pull on the server + restart
 ```
 
-`dune upgrade` and `dune add` run step 2 automatically. You still need to commit the result. Never run `dune lockfile:sync` on the server as part of a deploy — resolution decisions belong in dev/CI, reviewed and committed; the server should only ever verify (`dune lockfile:check`), never resolve fresh dependency versions at deploy time.
+`dune upgrade` and `dune add` run step 2 automatically. You still need to commit the result. With a committed lockfile, never run `dune lockfile:sync` on the server as part of a deploy — resolution decisions belong in dev/CI, reviewed and committed; the server should only ever verify (`dune lockfile:check`), never resolve fresh dependency versions at deploy time.
 
 Sync before the new version first starts: plugin browser code is bundled at startup with `--frozen` and is missing from the site if the lockfile doesn't cover it. If your lockfile isn't committed, so the server keeps its own, run `dune lockfile:sync` there between updating the site and restarting it. See [After upgrading a plugin or core](/docs/reference/cli#after-upgrading-a-plugin-or-core).
 
