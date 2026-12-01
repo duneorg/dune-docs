@@ -194,7 +194,7 @@ Fires `onPageDelete` — the same hook every other page writer fires when deleti
 | Command | Description |
 |---------|-------------|
 | `dune theme:list` | List local themes in `themes/` and registered package themes from `site.yaml`. |
-| `dune theme:install <src>` | Register a theme package (`jsr:`, `npm:`, or local path). Adds to `themes:` and `deno.json`, syncs the lockfile. |
+| `dune theme:install <src>` | Register a theme package (`jsr:`, `npm:`, or local path). Adds to `themes:` and `deno.json`, syncs the lockfile. A local path adds the `@dune/theme-api` import if it is missing. |
 | `dune theme:install <src> --name <slug>` | Override the derived theme name. |
 | `dune theme:install <src> --activate` | Also set `theme.name` / `theme.src` as the active theme. |
 | `dune theme:remove <name>` | Remove a theme from the `themes:` registry (does not delete local `themes/{name}/`). |
@@ -331,7 +331,7 @@ Supported targets: `fly`, `docker`, `deno-deploy`.
 |---------|-------------|
 | `dune upgrade [version]` | Move every `@dune/core` reference in `deno.json` to the latest version on JSR, or to `version`. |
 
-`dune upgrade` reads the site's `deno.json`, checks JSR for the latest `@dune/core` release, and moves **every** `jsr:@dune/core@…` reference to it: the `@dune/core` import, its subpath entries (such as `@dune/core/ui/editable`) and the CLI specifier in legacy `tasks`. Each reference keeps its own style: an exact pin stays exact, and `^0.35` stays a caret on the minor. Then it syncs the lockfile. Deno fetches the new version automatically on next startup.
+`dune upgrade` reads the site's `deno.json`, checks JSR for the latest `@dune/core` release, and moves **every** `jsr:@dune/core@…` reference to it: the `@dune/core` import, its subpath entries (such as `@dune/core/ui/editable`) and the CLI specifier in legacy `tasks`. Each reference keeps its own style: an exact pin stays exact, and `^0.35` stays a caret on the minor. If the site names a theme and has no `@dune/theme-api` import, it adds `"@dune/theme-api": "jsr:@dune/theme-api@^1"` (see [Themes loaded from files](/docs/themes#themes-loaded-from-files)). Then it syncs the lockfile. Deno fetches the new version automatically on next startup.
 
 Pass a full version to set it explicitly instead of the latest, for example `dune upgrade 0.35.1`. An explicit version is applied to every reference, so it also works for rollbacks, and for upgrading while the newest release is still inside Deno's minimum-dependency-age window.
 

@@ -88,6 +88,18 @@ dune theme:install jsr:@dune/theme-paper@1.0.0 --activate
 
 This writes the `themes:` entry, adds the import to `deno.json`, and syncs `deno.lock`. Package themes are resolved from the module graph — they are not extracted into `themes/`.
 
+### Themes loaded from files
+
+A theme copied into `themes/` (a release ZIP, for example) or used from a local path resolves its imports through your site's `deno.json`. Themes take their types and helpers from `@dune/theme-api`, so that file needs:
+
+```json
+"imports": {
+  "@dune/theme-api": "jsr:@dune/theme-api@^1"
+}
+```
+
+`dune new` writes the entry, and `dune upgrade` and `dune theme:install ./path` add it when it is missing. Without it the theme's templates that use the package fail to load, and the startup log says which line to add. Package themes installed from JSR don't need it.
+
 **Local overrides** stay in `themes/my-brand/` with `parent:` pointing at a registered package name or pinned specifier. See [Theme Inheritance](themes/inheritance).
 
 Optionally pass theme-specific settings under `custom:`:
