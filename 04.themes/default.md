@@ -98,7 +98,7 @@ A theme copied into `themes/` (a release ZIP, for example) or used from a local 
 }
 ```
 
-`dune new` writes the entry, and `dune upgrade` and `dune theme:install ./path` add it when it is missing. Without it the theme's templates that use the package fail to load, and the startup log says which line to add. Package themes installed from JSR don't need it.
+`dune new` writes the entry, and `dune upgrade` and `dune theme:install ./path` add it when it is missing. Without it the theme's templates that use the package fail to load, and Dune logs a warning that says which line to add the first time one does. Package themes installed from JSR don't need it.
 
 **Local overrides** stay in `themes/my-brand/` with `parent:` pointing at a registered package name or pinned specifier. See [Theme Inheritance](themes/inheritance).
 
