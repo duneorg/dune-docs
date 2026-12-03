@@ -81,11 +81,12 @@ Dune reads every file again, whatever the setting, when:
 
 - it starts, or `dune cache:rebuild` runs (a separate process, which always starts from nothing);
 - the theme's templates, the supported languages, the search facet fields or the blueprints changed since the last rebuild, because those decide a file's route, language and validation, including for files nobody edited;
-- a file was modified within two seconds of the previous rebuild, because two saves within the clock's resolution can have the same modification time.
+- a file was modified within two seconds of the previous rebuild, because two saves within the clock's resolution can have the same modification time;
+- the storage reports no modification time for it (the in-memory storage, some file systems): such a file is always read again.
 
 Files with a `publish_date` or `unpublish_date` are always read again, so a page goes live and offline on time.
 
-Turn it off to read every file on every rebuild, for instance if the content folder is on a file system that doesn't report modification times reliably:
+Turn it off to read every file on every rebuild, for instance if the content folder is on a file system whose modification times you don't trust:
 
 ```yaml
 content:
