@@ -20,6 +20,7 @@ metadata:
 # Content settings
 content:
   dir: "content"                  # content directory (relative to site root)
+  incremental_index: true         # a rebuild reads only the files that changed
   allow_tsx_format: ["admin"]     # roles that may edit .tsx pages (server code)
   allow_mdx_format: ["admin"]     # roles that may edit .mdx pages (server code)
   allow_trusted_html: ["admin"]   # roles that may edit pages served unsanitized
@@ -66,6 +67,29 @@ debug: false
 flags:
   comments: true
   beta_search: "env:ENABLE_BETA_SEARCH"
+```
+
+## Content index rebuilds
+
+### `content.incremental_index`
+
+Default: `true`
+
+Dune keeps an index of your pages (routes, titles, taxonomy, gating) and rebuilds it after a save in the editor or admin, an incoming webhook, or a watched change under `dune dev`. A rebuild lists the content folder and reads again only the files whose modification time changed since the last one, and keeps the index entry of every other file. On a site of 4500 pages that took a rebuild from about 490 ms to about 280 ms.
+
+Dune reads every file again, whatever the setting, when:
+
+- it starts, or `dune cache:rebuild` runs (a separate process, which always starts from nothing);
+- the theme's templates, the supported languages, the search facet fields or the blueprints changed since the last rebuild, because those decide a file's route, language and validation, including for files nobody edited;
+- a file was modified within two seconds of the previous rebuild, because two saves within the clock's resolution can have the same modification time.
+
+Files with a `publish_date` or `unpublish_date` are always read again, so a page goes live and offline on time.
+
+Turn it off to read every file on every rebuild, for instance if the content folder is on a file system that doesn't report modification times reliably:
+
+```yaml
+content:
+  incremental_index: false
 ```
 
 ## Session store

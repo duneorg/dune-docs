@@ -162,6 +162,7 @@ forms:
 ```yaml
 content:
   dir: "content"                 # string — Content directory path
+  incremental_index: true        # boolean — A rebuild reads only the files that changed since the last one (default: true; see System Configuration → Content index rebuilds)
   extra_media_types: []          # string[] — more extensions served next to content, as downloads
                                  #   (see Media & Images → Adding file types)
   allow_tsx_format: ["admin"]    # string[] — roles that may create or edit .tsx pages
