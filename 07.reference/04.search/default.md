@@ -463,7 +463,19 @@ plugins:
       index: "content"                # default: content
 ```
 
-Dune indexes full page bodies (via the host's `loadText` helper) and re-syncs on content changes. Records injected by other plugins — including `@dune/plugin-pdf` — are indexed into Meilisearch too.
+Dune indexes full page bodies (via the host's `loadText` helper) and re-syncs on content changes: with a Dune and a plugin that both support [incremental updates](#incremental-updates), a save sends Meilisearch only the pages that changed, not every document. Records injected by other plugins — including `@dune/plugin-pdf` — are indexed into Meilisearch too.
+
+### Incremental updates
+
+After a content change Dune works out which pages and plugin-injected records were added, changed or removed since the engines last indexed, and calls the engine's optional `update(changes)` with only those. The built-in engine, `@dune/plugin-meilisearch` and `@dune/plugin-orama` implement it; on a site of 4500 pages the built-in engine takes about 1 ms for one edited page instead of about 550 ms for a rebuild, and Meilisearch gets one request instead of every document again.
+
+Nothing changed, nothing is called. An engine without `update()`, an engine that is failing, and one that has not built yet get the full `rebuild()` as before. If `update()` throws, the engine is marked failed like any failing engine and its retry is a full rebuild of the latest pages.
+
+If you write a search engine plugin, `update(changes)` receives `{ pages, upsert, remove, injected: { all, upsert, remove } }` (the `SearchChanges` type in `@dune/plugin-api` 2.1):
+
+- `pages` is the whole current index, `upsert` the pages that are new or whose index entry changed (including a page that stopped being published: drop it), `remove` the pages that are gone and the previous entry of a page whose route changed.
+- Do not delete a document that a page in `pages` still needs, such as one that shares its route (language variants do).
+- Records you contribute through `onSearchRecordsCollect` are handled the same way under `injected`.
 
 ### When a search backend is down
 
