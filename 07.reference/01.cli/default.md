@@ -91,9 +91,15 @@ A site's `deno.lock` only gains entries for a plugin's dependencies (and, via th
 | Command | Description |
 |---------|-------------|
 | `dune lockfile:check` | Read-only: exits non-zero if `deno.lock` is missing entries the current plugins/imports need, or if a sync would be unable to add them safely. Never writes. Suitable as a pre-restart gate (e.g. an `ExecStartPre=` step in a systemd unit) so a deploy never gets partway through restarting before discovering the lockfile is stale. |
-| `dune lockfile:sync` | Resolves the current plugin/import graph ahead of time and writes the result, but **only ever adds genuinely missing entries** — an already-pinned entry that would resolve to a different value (e.g. the registry now serves a newer match for an already-locked semver range) is left exactly as committed. |
+| `dune lockfile:sync` | Resolves the current plugin/import graph ahead of time and writes the result, but **only ever adds what is genuinely missing**: new entries, and dependency references absent from an existing entry. That covers plugin browser code (`clientEntries`). An already-pinned entry that would resolve to a different value (e.g. the registry now serves a newer match for an already-locked semver range) is left exactly as committed. |
 
 Both commands support `--json` for machine-readable output.
+
+### After upgrading a plugin or core
+
+Run `dune lockfile:sync` after changing a version and **before** restarting the site. In production `serve` bundles each plugin's browser code with `--frozen`, so a lockfile that doesn't cover the new version leaves that file unserved: its URL (e.g. `/plugins/inline-edit/editor.js`) returns 404 and the log shows `plugin.client_entry.bundle_failed`. After syncing, restart.
+
+A server that started on the new version first has already written part of the new entries to `deno.lock`. `sync` completes them. Up to core 0.37.3 it refuses to write instead ("can't be safely updated additively"); pass the blocked key it prints, for example `dune lockfile:sync --upgrade "@dune/plugin-inline-edit@3.2.0"`, repeating until it succeeds, then restart.
 
 ### Using `lockfile:check` as a production gate
 
@@ -115,7 +121,7 @@ The most robust model is to treat `deno.lock` as a build artifact: run `lockfile
 |--------|-------------|
 | `--upgrade <specifier>` | Allow an already-pinned entry to change. Repeatable, or comma-separated. Get the exact key to pass from the "left unchanged" list printed by `check`/`sync`. |
 
-Occasionally an addition introduces a second, different version range for an already-shared dependency, and another existing entry referencing it ambiguously needs disambiguating too — `sync` can't safely apply that on its own (it would be indistinguishable from unwanted drift), so it refuses to write and reports exactly which entries are blocked and why. Rerunning with `--upgrade` for one of the reported keys applies it.
+Occasionally an addition introduces a second, different version range for an already-shared dependency, and another existing entry referencing it ambiguously needs disambiguating too. `sync` applies that itself when the original lockfile had only one version of the package and the rewritten reference names it. Otherwise it can't tell the change from unwanted drift, so it refuses to write and reports exactly which entries are blocked and why. Rerunning with `--upgrade` for one of the reported keys applies it.
 
 ## Configuration
 
