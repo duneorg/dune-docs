@@ -12,7 +12,7 @@ metadata:
 
 # CDN Cache Invalidation
 
-After Dune rebuilds its content index, it can send purge requests to your CDN so that edge-cached pages are fetched again.
+After Dune rebuilds its content index, it can send purge requests to your CDN so that edge-cached pages are fetched again. By default every rebuild purges the address of every public page, including addresses that stopped serving (a deleted, moved or unpublished page); [`purge: changed`](#purging-only-what-changed) cuts that down on a large site.
 
 ## Configuration
 
@@ -32,6 +32,21 @@ cdn:
 - `cdn:` in `config/system.yaml` is ignored.
 
 Provider IDs, keys and tokens can be `"$ENV_VAR"` references, read from the process environment at startup, so that secrets stay out of committed config files. The whole value must be the reference (`${VAR}` is not recognised). `base_url` and `purge_url` are not expanded. An unset or empty variable counts as a missing value: if the value is required, Dune logs `cdn.provider.misconfigured` and sends no purges.
+
+## Purging only what changed
+
+Every rebuild purges every public address (`purge: all`, the default). On a large site that is many provider calls per save. Set `purge: changed` to purge only what shows an edited text:
+
+```yaml
+cdn:
+  provider: cloudflare
+  base_url: "https://example.com"
+  purge: changed
+```
+
+When a rebuild only changed the text of existing pages, Dune purges those pages, the pages above them in the folder tree (which include their modules and list their children) and the home page. A rebuild that changed nothing purges nothing. Any other change still purges everything: a page added, removed, moved, published or unpublished, or any frontmatter change, because those can alter navigation, lists and taxonomy pages anywhere.
+
+The catch: a page elsewhere that lists or embeds that text, such as a "latest posts" block in a layout or a collection on an unrelated page, is not purged and stays cached until its own cache lifetime ends. Use `changed` when that is acceptable, or when those blocks have short cache lifetimes.
 
 ## Providers
 

@@ -126,6 +126,7 @@ payments:
 cdn:
   provider: "cloudflare"         # "cloudflare" | "fastly" | "bunny" | "custom"
   base_url: "https://example.com"  # string — required; public URL used to build purge URLs
+  purge: "all"                   # "all" | "changed" — purge every address after a rebuild (default), or only what shows an edited text
   # Only the block named after the provider is read.
   cloudflare:
     zoneId: "$CF_ZONE_ID"
@@ -161,6 +162,7 @@ forms:
 ```yaml
 content:
   dir: "content"                 # string — Content directory path
+  incremental_index: true        # boolean — A rebuild reads only the files that changed since the last one (default: true; see System Configuration → Content index rebuilds)
   extra_media_types: []          # string[] — more extensions served next to content, as downloads
                                  #   (see Media & Images → Adding file types)
   allow_tsx_format: ["admin"]    # string[] — roles that may create or edit .tsx pages
@@ -189,6 +191,7 @@ typography:
 
 search:
   fail_on_startup: false         # boolean — Stop startup if a search engine fails to build (default: false = log, retry, fall back)
+  refresh_delay_ms: 1000         # number — Wait this long after a content change before the search index refreshes; each change restarts the wait (default: 1000; 0 = refresh at once)
   analytics: false               # boolean — Count GET /api/search queries in runtime_dir/search-analytics.json (default: false; see Search → Query analytics)
   custom_fields: []               # string[] — Extra frontmatter field names to include in search index
                                  #   e.g. ["summary", "author", "series"]

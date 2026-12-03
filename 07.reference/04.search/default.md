@@ -26,6 +26,22 @@ Search uses an in-memory inverted index built from:
 
 The index is built at startup and refreshed after every content rebuild, in `dune serve` and `dune dev` alike (a page saved in the admin, an inline edit, a plugin calling `engine.rebuild()`). The refresh runs in the background and bursts of saves are coalesced, so search is current shortly *after* the rebuild finishes, not at the moment it returns. The taxonomy and collections are current as soon as it returns. It is not persisted to disk — a restart triggers a full rebuild.
 
+## When the index refreshes
+
+After a content change (a save in the editor or admin, an incoming webhook, a watched change), the search index refreshes in the background once changes pause for `search.refresh_delay_ms` (default 1000 ms). Each change restarts the wait, but a refresh is never put off for longer than five times the delay, so a long editing session still gets refreshes.
+
+What that means for search:
+
+- A saved change shows up in search results about one second after the last save, and up to about five seconds into continuous editing.
+- A page you unpublish or delete stays searchable for that long. Hiding it from the page itself is immediate; only the search index lags.
+- Set `refresh_delay_ms: 0` to refresh right after every change. A refresh re-reads every page, so on a large site that slows the saves that follow.
+
+```yaml
+# config/system.yaml
+search:
+  refresh_delay_ms: 1000
+```
+
 ## Custom indexed fields
 
 By default only the fields above are indexed. To make additional frontmatter fields searchable, list them in your system config:
