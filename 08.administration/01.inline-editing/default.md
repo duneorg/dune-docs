@@ -61,6 +61,40 @@ The bar appears at the top of every page while you are signed in:
 | **Save** | Commits any pending edits to the page file |
 | **Buttons from other plugins** | Any plugin can add buttons through the bar's `bar.actions` point. With the admin panel installed these are **✎ Edit source** (the page's full source editor in an overlay) and **Open in admin →** (the full admin editor for this page) |
 
+## Adding pages and files from the page
+
+The bar also adds content, without the admin panel. Each button shows when your permission allows it, for a site login and an admin session alike:
+
+| Button | What it does |
+|---|---|
+| **+ Page** | Asks for a title and adds a page below the one you are viewing, as a **draft**: editors see it (marked "Unpublished"), visitors do not |
+| **+ Attachment** | Stores a file beside the page and links it: at the cursor when the body editor is open, otherwise at the end of the text |
+| **Publish** / **Unpublish** | Makes the page visible to everyone, or takes it back to a draft |
+
+The 🖼 button in the body editor uploads an image and inserts it at the cursor (Shift-click pastes a URL instead).
+
+What you may do follows your role: an **author** can add pages and add files to pages they created, an **editor** and an **admin** also remove files. Files must be of a type the site serves (see [supported file types](../../content/media#supported-file-types)); HTML and SVG only an admin can add. The size limit is `system.content.max_upload_mb` (default 25).
+
+Adding a page is a configurable button. In the plugin's entry in `config/site.yaml`:
+
+```yaml
+plugins:
+  - src: "jsr:@dune/plugin-inline-edit"
+    config:
+      add:
+        - id: story
+          label: "+ Story"
+          parent: stories/default.md     # current (default) | root | a page's source path
+          template: post
+          frontmatter: { visible: true }
+          published: false               # false (default): a draft
+        - { id: page, label: "+ Page" }
+      buttons: { attachment: true, publish: true }   # false switches one off
+      labels: { attachment: "+ File", publish: "Publish", unpublish: "Unpublish" }
+```
+
+A request can only choose one of these entries; it cannot send frontmatter or a parent of its own. A site whose pages do not fit "a child page" (its own fields, its own structure) writes its own routes on [`runtime.authoring`](../../extending/plugins#adding-content-from-the-site).
+
 ## Starting an edit
 
 Editing always starts from a floating **✎ Edit** button — never by clicking the content itself. Links and other interactive elements on the page keep working normally while you browse in edit mode; hovering an editable region shows a dashed outline and the button.
