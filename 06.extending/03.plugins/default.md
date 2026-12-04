@@ -1001,6 +1001,7 @@ export default function createAutosavePlugin(): DunePlugin {
 | `history`, `flexEngine`, `imageCache`, `metrics`, `submissions`, `sections` | The matching core subsystems |
 | `authz` | The authorisation system, when enabled |
 | `resolveEditor(req)` | Who is editing a request (see [Identifying the editor](#identifying-the-editor)) |
+| `authoring` | Add pages and files on behalf of an editor (see [Adding content from the site](#adding-content-from-the-site)) |
 | `jobs` | The job scheduler of the serving process. It appears after `mount()`: read it lazily |
 
 Everything is read-only. Wiring that is core's business (the format registry, the image handler, the signing key, the capability registry) is not reachable from a plugin.
@@ -1018,6 +1019,38 @@ if (!await result.can("pages.create")) return new Response(null, { status: 403 }
 It answers for a site-login user or the `editor.session` user who holds `pages.update`, with `401` when nobody is signed in and `403` for anyone else, or for a mutating request that is not same-origin. It works while the site is served, not during `mount()`. `GET` requests are not origin-checked, and a WebSocket upgrade is a `GET`: compare the `Origin` header with your own host there.
 
 Needs `@dune/core` 0.37.2, so set [`requiresCore`](#declaring-the-core-you-need).
+
+### Adding content from the site
+
+A site that lets editors add a page or a file from the page has three ways to build it, from least to most work:
+
+1. **Use the defaults.** `@dune/plugin-inline-edit` puts **+ Page**, **+ Attachment** and **Publish** on the editing bar and configures them in `config/site.yaml` (see [Adding pages and files from the page](../../administration/inline-editing#adding-pages-and-files-from-the-page)).
+2. **Write your own buttons and routes on `runtime.authoring`.** Every method takes the result of `resolveEditor()` and does the rest once: the permission, the author rule, file types and size, names, the page hooks and the rebuild.
+3. **Do the write yourself** for a content model that does not fit, and wrap it in `authoring.run()` to get the permission check, the queue and the rebuild.
+
+```typescript
+const who = await runtime.resolveEditor(ctx.req);
+if (!who.ok) return new Response(null, { status: who.status });
+try {
+  const page = await runtime.authoring.createPage(who, { parent: "02.docs/default.md", title });
+  return Response.json(page, { status: 201 });
+} catch (err) {
+  if (isAuthoringError(err)) return Response.json({ error: err.message }, { status: err.status });
+  throw err;
+}
+```
+
+| Method | What it does |
+|---|---|
+| `createPage(who, { parent, title, slug?, template?, frontmatter?, body?, published?, numbered? })` | A Markdown page in a numbered folder below `parent` (a page's `sourcePath`, or `null` for the top of the content folder). **A draft** unless `published: true`. The editor is stamped as `createdBy`; names are made unique. Needs `pages.create`. Fires `onPageCreate` |
+| `setPublished(who, sourcePath, published)` | Publish or unpublish a Markdown page. Needs `pages.update`; an author only on a page they created |
+| `addMedia(who, { page, file })` | Store a `File` beside a page. Needs `media.upload`; an author only on a page they created. Type from the [served file types](../../content/media#supported-file-types), size up to `system.content.max_upload_mb` (default 25), never overwrites (`a.pdf` becomes `a-2.pdf`). HTML and SVG: admins only |
+| `removeMedia(who, { page, name })` | Delete a file beside a page. Needs `media.delete` (editor and admin, not author) |
+| `run(who, permission, work)` | Check `permission`, run `work` in turn with the other writes, rebuild after it. You fire the page hooks |
+
+All of them throw an `AuthoringError` (`isAuthoringError(err)`, with the HTTP `status`) when they refuse, and return once the index is rebuilt. Writes run one after another, so two at once cannot take the same name. `frontmatter` cannot set `trusted_html`, and `title`, `template`, `published` and `createdBy` are the service's.
+
+Needs `@dune/core` 0.37.5 and `@dune/plugin-api` 2.2: pin it exactly and set [`requiresCore`](#declaring-the-core-you-need).
 
 ### Routes and the request context
 

@@ -168,6 +168,7 @@ content:
   allow_tsx_format: ["admin"]    # string[] — roles that may create or edit .tsx pages
   allow_mdx_format: ["admin"]    # string[] — roles that may create or edit .mdx pages
   allow_trusted_html: ["admin"]  # string[] — roles that may create or edit pages with trusted_html
+  max_upload_mb: 25              # number — largest file an editor can add to a page from the site (default: 25)
 
 images:
   default_quality: 80            # number — 1-100
