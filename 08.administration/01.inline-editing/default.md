@@ -86,12 +86,14 @@ plugins:
           label: "+ Story"
           parent: stories/default.md     # current (default) | root | a page's source path
           template: post
-          frontmatter: { visible: true }
+          frontmatter: { visible: true, date: "$today", author: "$user" }
           published: false               # false (default): a draft
         - { id: page, label: "+ Page" }
       buttons: { attachment: true, publish: true }   # false switches one off
       labels: { attachment: "+ File", publish: "Publish", unpublish: "Unpublish" }
 ```
+
+In `frontmatter`, a value that is exactly `$today` (`2026-12-05`), `$now` (an ISO 8601 timestamp, UTC) or `$user` (the editor's username) is filled in when the page is created, so it is in the page's first write. Nested values are resolved too, any other text is left as written, and a value that starts with `$$` gives a literal `$`. (Needs plugin-inline-edit 3.4.0.)
 
 A request can only choose one of these entries; it cannot send frontmatter or a parent of its own. A site whose pages do not fit "a child page" (its own fields, its own structure) writes its own routes on [`runtime.authoring`](../../extending/plugins#adding-content-from-the-site).
 
